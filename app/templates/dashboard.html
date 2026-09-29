@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Business Operations Dashboard</title>
+
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+    <header>
+        <h1>Business Operations</h1>
+        <p>Manage customer orders and track their status.</p>
+    </header>
+
+    <main>
+        <section class="card">
+            <h2>Create a new order</h2>
+
+            <form id="order-form">
+
+                <label for="order_id">Order ID</label>
+                <input id="order_id" required placeholder="e.g. ORD-001">
+
+                <label for="customer">Customer name</label>
+                <input id="customer" required placeholder="e.g. Anu">
+
+                <label for="item">Product</label>
+                <input id="item" required placeholder="e.g. Laptop">
+
+                <label for="quantity">Quantity</label>
+                <input id="quantity" type="number" min="1" value="1" required>
+
+                <label for="price">Unit price (₹)</label>
+                <input id="price" type="number" min="0.01" step="0.01" required placeholder="e.g. 25000">
+
+                <button type="submit">Create order</button>
+            </form>
+
+            <p id="message" role="status"></p>
+        </section>
+
+        <section class="card">
+            <h2>Customer orders</h2>
+
+            <button id="refresh-button" type="button">
+                Refresh orders
+            </button>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Database ID</th>
+                            <th>Order ID</th>
+                            <th>Customer</th>
+                            <th>Product</th>
+                            <th>Qty</th>
+                            <th>Total</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="orders-table"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const form = document.getElementById("order-form");
+        const message = document.getElementById("message");
+        const table = document.getElementById("orders-table");
+
+        async function loadOrders() {
+            try {
+                const response = await fetch("/api/orders");
+
+                if (!response.ok) {
+                    throw new Error("Could not load orders");
+                }
+
+                const orders = await response.json();
+
+                table.replaceChildren();
+
+                for (const order of orders) {
+                    const row = document.createElement("tr");
+
+                    const values = [
+                        order.id,
+                        order.order_id,
+                        order.customer_name,
+                        order.item,
+                        order.quantity,
+                        "₹" + (
+                            order.quantity * order.unit_price
+                        ).toFixed(2),
+                        order.status
+                    ];
+
+                    for (const value of values) {
+                        const cell = document.createElement("td");
+                        cell.textContent = value ?? "";
+                        row.appendChild(cell);
+                    }
+
+                    table.appendChild(row);
+                }
+            } catch (error) {
+                message.textContent = error.message;
+            }
+        }
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+
+            message.textContent = "Creating order...";
+
+            const order = {
+                order_id:
+                    document.getElementById("order_id").value.trim(),
+                customer_name:
+                    document.getElementById("customer").value.trim(),
+                item:
+                    document.getElementById("item").value.trim(),
+                quantity:
+                    Number(document.getElementById("quantity").value),
+                unit_price:
+                    Number(document.getElementById("price").value)
+            };
+
+            try {
+                const response = await fetch("/api/orders", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(order)
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        result.detail?.[0]?.msg ||
+                        result.detail ||
+                        "Could not create order"
+                    );
+                }
+
+                message.textContent =
+                    "Order " + result.order_id +
+                    " created successfully!";
+
+                form.reset();
+                document.getElementById("quantity").value = 1;
+
+                await loadOrders();
+            } catch (error) {
+                message.textContent = "Error: " + error.message;
+            }
+        });
+
+        document.getElementById("refresh-button")
+            .addEventListener("click", loadOrders);
+
+        loadOrders();
+    </script>
+</body>
+
+</html>

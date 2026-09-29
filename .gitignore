@@ -1,0 +1,19 @@
+# Virtual environment
+venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Local database
+data/orders.db
+*.db
+
+# Generated invoices
+invoices/*.pdf
+
+# Environment secrets
+.env
+
+# Editor files
+.vscode/
