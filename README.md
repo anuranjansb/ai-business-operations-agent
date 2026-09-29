@@ -137,7 +137,7 @@ data/orders.db
 
 ## 🎥 Demo
 
-**Demo video:** [Add your demo video link here]
+**Demo video:** (https://drive.google.com/file/d/145iZshczWOj4slwc6GDiLJ8pkZasjUcG/view?usp=sharing)
 
 The demonstration covers order processing, human approval, invoice generation, duplicate detection, and failure recovery.
 
